@@ -15,6 +15,7 @@ import {
   minifyJsonString,
   prettifyJsonString,
   parseJsonSchemaString,
+  extractJsonFromString,
 } from "./utils";
 
 const stackStyles: IStackStyles = {
@@ -182,10 +183,24 @@ export const JSONEditor = ({
 
   const handleFixClick = () => {
     const editor = editorRef.current;
-    const value = editor && editor.getValue();
-    const fixedValue = value && dirtyJson.parse(value);
-    const formattedValue = fixedValue && prettifyJsonString(JSON.stringify(fixedValue));
-    editor && editor.setValue(formattedValue);
+    if (!editor) return;
+    const value = editor.getValue();
+    if (!value) return;
+
+    let fixedValue;
+    try {
+      // First try direct parse (original logic)
+      fixedValue = dirtyJson.parse(value);
+    } catch (e) {
+      // If direct parse fails (e.g., contains prefix text like "Here is your json:")
+      // Try extracting a fragment
+      fixedValue = extractJsonFromString(value);
+    }
+
+    if (fixedValue) {
+      const formattedValue = prettifyJsonString(JSON.stringify(fixedValue));
+      editor.setValue(formattedValue);
+    }
   };
 
   return (
